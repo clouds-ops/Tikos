@@ -1,18 +1,20 @@
-const { getDb, getNextId } = requires('../data/store');
+const { getDb, getNextId } = require('../data/store');
 
 function getAllEvents(req, res) {
     const db = getDb();
-    res.json(db.events);
+    res.status(200).json(db.events);
 }
 
 function getEventById(req, res) {
     const db = getDb();
+
     const eventId = Number(req.params.id);
+
     const event = db.events.find(e => e.id === eventId);
     if (!event) {
         return res.status(404).json({ error: 'Event not found' });
     }
-    res.json(event);
+    res.status(200).json(event);
 }
 
 function createEvent(req, res) {
@@ -39,17 +41,26 @@ function createEvent(req, res) {
         capacity
     };
     db.events.push(newEvent);
+
     res.status(201).json(newEvent);
 }
 
 function updateEvent(req, res) {
     const db = getDb();
     const eventId = Number(req.params.id);
-    const { title, venue, date, price, capacity } = req.body;
+  
     const event = db.events.find(e => e.id === eventId);
     if (!event) {
         return res.status(404).json({ error: 'Event not found' });
     }
+
+    const {title, venue, date, price, capacity } = req.body;
+    const updated = {
+        ...event,
+        ...req.body
+    };
+
+
     if (title) event.title = title;
     if (venue) event.venue = venue;
     if (date) event.date = date;
@@ -65,8 +76,17 @@ function deleteEvent(req, res) {
     if (eventIndex === -1) {
         return res.status(404).json({ error: 'Event not found' });
     }
-    db.events.splice(eventIndex, 1);
-    res.json({ message: 'Event deleted successfully' });
+    const hasTickets = db.tickets.some(
+        ticket=>ticket.eventId === id
+    );
+    if (hasTickets){
+        return res.status(400).json({
+            message:'cannot delete user with existing tickets'
+        });
+    }
+    const deleteEvent =
+    db.events.splice(eventIndex, 1)[0];
+    res.status(200).json({ message: 'Event deleted successfully' });
 }
 
 module.exports = {

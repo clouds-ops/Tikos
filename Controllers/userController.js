@@ -1,18 +1,20 @@
-const {getDb, getNextId} = requires('..data/store');
+const {getDb, getNextId} = require('../data/store');
 
 function getAllUsers(req, res) {
     const db = getDb();
-    res.json(db.users);
+    res.status(200).json(db.users);
 }
 
 function getUserById(req, res) {
     const db = getDb();
+
     const userId = Number (req.params.id);
+
     const user = db.users.find(u => u.id === userId);
     if (!user) {
         return res.status(404).json({ error: 'User not found' });
     }
-    res.json(user);
+    res.status(200).json(user);
 }
 
 function createUser(req, res) {
@@ -33,7 +35,8 @@ function createUser(req, res) {
         email: email
     };
     db.users.push(newUser);
-    res.status(201).json(newUser);
+    res.status(201).json({
+        message:'newUser created successfully',});
 }
 
 function updateUser(req, res) {
@@ -58,8 +61,19 @@ function deleteUser(req, res) {
     if (userIndex === -1) {
         return res.status(404).json({ error: 'User not found' });
     }
-    db.users.splice(userIndex, 1);
-    res.json({ message: 'User deleted successfully' });
+    const hasTickets = db.tickets.some(
+        ticket=>ticket.userId === id
+    );
+    if (hasTickets){
+        return res.status(400).json({
+            message:'cannot delete user with existing tickets'
+        });
+    }
+    const seleteUser =
+    db.users.splice(userIndex, 1)[0];
+    res.json({ message: 'User deleted successfully',
+        user: deleteUser
+     });
 }
 module.exports = {
     getAllUsers,
